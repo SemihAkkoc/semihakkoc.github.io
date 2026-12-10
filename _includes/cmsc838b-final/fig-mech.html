@@ -1,0 +1,100 @@
+<figure class="lec-fig ed-card prop-card pr-fig">
+<svg class="lec-svg" viewBox="0 0 720 348" role="img" aria-labelledby="fig-mech-cap" aria-label="Two frontier charts of forgetting versus remaining task-2 loss for six fine-tuning variants">
+<text x="56" y="261.5" text-anchor="end" class="t-mono">0</text>
+<line x1="62" y1="211.3" x2="324" y2="211.3" class="grid" />
+<text x="56" y="214.8" text-anchor="end" class="t-mono">0.5</text>
+<line x1="62" y1="164.7" x2="324" y2="164.7" class="grid" />
+<text x="56" y="168.2" text-anchor="end" class="t-mono">1</text>
+<line x1="62" y1="118.0" x2="324" y2="118.0" class="grid" />
+<text x="56" y="121.5" text-anchor="end" class="t-mono">1.5</text>
+<line x1="62" y1="71.3" x2="324" y2="71.3" class="grid" />
+<text x="56" y="74.8" text-anchor="end" class="t-mono">2</text>
+<line x1="62" y1="258" x2="324" y2="258" class="ax" />
+<text x="62.0" y="273" text-anchor="middle" class="t-mono">0.0001</text>
+<text x="127.5" y="273" text-anchor="middle" class="t-mono">0.001</text>
+<text x="193.0" y="273" text-anchor="middle" class="t-mono">0.01</text>
+<text x="258.5" y="273" text-anchor="middle" class="t-mono">0.1</text>
+<text x="324.0" y="273" text-anchor="middle" class="t-mono">1</text>
+<text x="193.0" y="291" text-anchor="middle" class="t-small">task-2 loss left after 3,000 steps (log)</text>
+<text x="62" y="28" class="t-small t-strong">readouts differ: γ = 0.7, ρ = 0</text>
+<polyline class="line c1" points="156.0,79.6 135.3,78.5 96.0,79.6" />
+<circle cx="156.0" cy="79.6" r="3" class="f1 ring"><title>Full FT, step size 0.03: task-2 loss left 0.0027, forgetting 1.91 (3 seeds)</title></circle>
+<circle cx="135.3" cy="78.5" r="3" class="f1 ring"><title>Full FT, step size 0.1: task-2 loss left 0.0013, forgetting 1.92 (3 seeds)</title></circle>
+<circle cx="96.0" cy="79.6" r="3" class="f1 ring"><title>Full FT, step size 0.3: task-2 loss left 0.0003, forgetting 1.91 (3 seeds)</title></circle>
+<polyline class="line c1 dash" points="141.9,233.1 94.6,224.5 62.0,217.6" />
+<circle cx="141.9" cy="233.1" r="3" class="f1 ring"><title>Full FT, head first (LP-FT, 5%), step size 0.03: task-2 loss left 0.0017, forgetting 0.27 (3 seeds)</title></circle>
+<circle cx="94.6" cy="224.5" r="3" class="f1 ring"><title>Full FT, head first (LP-FT, 5%), step size 0.1: task-2 loss left 0.0003, forgetting 0.36 (3 seeds)</title></circle>
+<circle cx="62.0" cy="217.6" r="3" class="f1 ring"><title>Full FT, head first (LP-FT, 5%), step size 0.3: task-2 loss left 0.0001, forgetting 0.43 (3 seeds)</title></circle>
+<polyline class="line c1 dot" points="198.9,237.8 161.6,231.6 138.6,224.2" />
+<circle cx="198.9" cy="237.8" r="3" class="f1 ring"><title>Full FT, shared-layer step ×0.1, step size 0.03: task-2 loss left 0.0123, forgetting 0.22 (3 seeds)</title></circle>
+<circle cx="161.6" cy="231.6" r="3" class="f1 ring"><title>Full FT, shared-layer step ×0.1, step size 0.1: task-2 loss left 0.0033, forgetting 0.28 (3 seeds)</title></circle>
+<circle cx="138.6" cy="224.2" r="3" class="f1 ring"><title>Full FT, shared-layer step ×0.1, step size 0.3: task-2 loss left 0.0015, forgetting 0.36 (3 seeds)</title></circle>
+<polyline class="line c2" points="201.2,221.0 147.5,210.7 140.1,207.8" />
+<circle cx="201.2" cy="221.0" r="3" class="f2 ring"><title>LoRA r=4, step size 0.03: task-2 loss left 0.0133, forgetting 0.40 (3 seeds)</title></circle>
+<circle cx="147.5" cy="210.7" r="3" class="f2 ring"><title>LoRA r=4, step size 0.1: task-2 loss left 0.0020, forgetting 0.51 (3 seeds)</title></circle>
+<circle cx="140.1" cy="207.8" r="3" class="f2 ring"><title>LoRA r=4, step size 0.3: task-2 loss left 0.0016, forgetting 0.54 (3 seeds)</title></circle>
+<polyline class="line c2 dot" points="204.6,238.6 201.5,240.7 204.1,247.7" />
+<circle cx="204.6" cy="238.6" r="3" class="f2 ring"><title>LoRA r=1, step size 0.03: task-2 loss left 0.0151, forgetting 0.21 (3 seeds)</title></circle>
+<circle cx="201.5" cy="240.7" r="3" class="f2 ring"><title>LoRA r=1, step size 0.1: task-2 loss left 0.0135, forgetting 0.19 (3 seeds)</title></circle>
+<circle cx="204.1" cy="247.7" r="3" class="f2 ring"><title>LoRA r=1, step size 0.3: task-2 loss left 0.0148, forgetting 0.11 (3 seeds)</title></circle>
+<polyline class="line cm" points="285.5,258.0 285.5,258.0 285.5,258.0" />
+<circle cx="285.5" cy="258.0" r="3" class="fm ring"><title>Head only, step size 0.03: task-2 loss left 0.2580, forgetting 0.00 (3 seeds)</title></circle>
+<circle cx="285.5" cy="258.0" r="3" class="fm ring"><title>Head only, step size 0.1: task-2 loss left 0.2579, forgetting 0.00 (3 seeds)</title></circle>
+<circle cx="285.5" cy="258.0" r="3" class="fm ring"><title>Head only, step size 0.3: task-2 loss left 0.2581, forgetting 0.00 (3 seeds)</title></circle>
+<text x="438" y="261.5" text-anchor="end" class="t-mono">0</text>
+<line x1="444" y1="211.3" x2="706" y2="211.3" class="grid" />
+<text x="438" y="214.8" text-anchor="end" class="t-mono">0.5</text>
+<line x1="444" y1="164.7" x2="706" y2="164.7" class="grid" />
+<text x="438" y="168.2" text-anchor="end" class="t-mono">1</text>
+<line x1="444" y1="118.0" x2="706" y2="118.0" class="grid" />
+<text x="438" y="121.5" text-anchor="end" class="t-mono">1.5</text>
+<line x1="444" y1="71.3" x2="706" y2="71.3" class="grid" />
+<text x="438" y="74.8" text-anchor="end" class="t-mono">2</text>
+<line x1="444" y1="258" x2="706" y2="258" class="ax" />
+<text x="444.0" y="273" text-anchor="middle" class="t-mono">0.0001</text>
+<text x="509.5" y="273" text-anchor="middle" class="t-mono">0.001</text>
+<text x="575.0" y="273" text-anchor="middle" class="t-mono">0.01</text>
+<text x="640.5" y="273" text-anchor="middle" class="t-mono">0.1</text>
+<text x="706.0" y="273" text-anchor="middle" class="t-mono">1</text>
+<text x="575.0" y="291" text-anchor="middle" class="t-small">task-2 loss left after 3,000 steps (log)</text>
+<text x="444" y="28" class="t-small t-strong">features must change: γ = 0.5, ρ = 1</text>
+<polyline class="line c1" points="556.7,169.4 495.8,172.4 483.2,172.6" />
+<circle cx="556.7" cy="169.4" r="3" class="f1 ring"><title>Full FT, step size 0.03: task-2 loss left 0.0052, forgetting 0.95 (3 seeds)</title></circle>
+<circle cx="495.8" cy="172.4" r="3" class="f1 ring"><title>Full FT, step size 0.1: task-2 loss left 0.0006, forgetting 0.92 (3 seeds)</title></circle>
+<circle cx="483.2" cy="172.6" r="3" class="f1 ring"><title>Full FT, step size 0.3: task-2 loss left 0.0004, forgetting 0.91 (3 seeds)</title></circle>
+<polyline class="line c1 dash" points="565.5,164.8 505.6,174.5 486.2,180.9" />
+<circle cx="565.5" cy="164.8" r="3" class="f1 ring"><title>Full FT, head first (LP-FT, 5%), step size 0.03: task-2 loss left 0.0072, forgetting 1.00 (3 seeds)</title></circle>
+<circle cx="505.6" cy="174.5" r="3" class="f1 ring"><title>Full FT, head first (LP-FT, 5%), step size 0.1: task-2 loss left 0.0009, forgetting 0.89 (3 seeds)</title></circle>
+<circle cx="486.2" cy="180.9" r="3" class="f1 ring"><title>Full FT, head first (LP-FT, 5%), step size 0.3: task-2 loss left 0.0004, forgetting 0.83 (3 seeds)</title></circle>
+<polyline class="line c1 dot" points="609.4,171.8 587.0,170.4 562.1,173.3" />
+<circle cx="609.4" cy="171.8" r="3" class="f1 ring"><title>Full FT, shared-layer step ×0.1, step size 0.03: task-2 loss left 0.0336, forgetting 0.92 (3 seeds)</title></circle>
+<circle cx="587.0" cy="170.4" r="3" class="f1 ring"><title>Full FT, shared-layer step ×0.1, step size 0.1: task-2 loss left 0.0152, forgetting 0.94 (3 seeds)</title></circle>
+<circle cx="562.1" cy="173.3" r="3" class="f1 ring"><title>Full FT, shared-layer step ×0.1, step size 0.3: task-2 loss left 0.0063, forgetting 0.91 (3 seeds)</title></circle>
+<polyline class="line c2" points="611.7,145.3 582.9,157.1 569.5,161.1" />
+<circle cx="611.7" cy="145.3" r="3" class="f2 ring"><title>LoRA r=4, step size 0.03: task-2 loss left 0.0364, forgetting 1.21 (3 seeds)</title></circle>
+<circle cx="582.9" cy="157.1" r="3" class="f2 ring"><title>LoRA r=4, step size 0.1: task-2 loss left 0.0132, forgetting 1.08 (3 seeds)</title></circle>
+<circle cx="569.5" cy="161.1" r="3" class="f2 ring"><title>LoRA r=4, step size 0.3: task-2 loss left 0.0082, forgetting 1.04 (3 seeds)</title></circle>
+<polyline class="line c2 dot" points="615.9,143.0 612.4,155.9 612.9,162.9" />
+<circle cx="615.9" cy="143.0" r="3" class="f2 ring"><title>LoRA r=1, step size 0.03: task-2 loss left 0.0421, forgetting 1.23 (3 seeds)</title></circle>
+<circle cx="612.4" cy="155.9" r="3" class="f2 ring"><title>LoRA r=1, step size 0.1: task-2 loss left 0.0373, forgetting 1.09 (3 seeds)</title></circle>
+<circle cx="612.9" cy="162.9" r="3" class="f2 ring"><title>LoRA r=1, step size 0.3: task-2 loss left 0.0379, forgetting 1.02 (3 seeds)</title></circle>
+<polyline class="line cm" points="698.2,258.0 698.2,258.0 698.3,258.0" />
+<circle cx="698.2" cy="258.0" r="3" class="fm ring"><title>Head only, step size 0.03: task-2 loss left 0.7612, forgetting 0.00 (3 seeds)</title></circle>
+<circle cx="698.2" cy="258.0" r="3" class="fm ring"><title>Head only, step size 0.1: task-2 loss left 0.7614, forgetting 0.00 (3 seeds)</title></circle>
+<circle cx="698.3" cy="258.0" r="3" class="fm ring"><title>Head only, step size 0.3: task-2 loss left 0.7620, forgetting 0.00 (3 seeds)</title></circle>
+<text x="62" y="10" class="t-small">forgetting (task-1 loss increase ÷ loss of predicting zero)</text>
+<line x1="62" y1="318" x2="80" y2="318" class="line c1" />
+<text x="86" y="322" class="t-small">Full FT</text>
+<line x1="287" y1="318" x2="305" y2="318" class="line c1 dash" />
+<text x="311" y="322" class="t-small">Full FT, head first (LP-FT, 5%)</text>
+<line x1="512" y1="318" x2="530" y2="318" class="line c1 dot" />
+<text x="536" y="322" class="t-small">Full FT, shared-layer step ×0.1</text>
+<line x1="62" y1="338" x2="80" y2="338" class="line c2" />
+<text x="86" y="342" class="t-small">LoRA r=4</text>
+<line x1="287" y1="338" x2="305" y2="338" class="line c2 dot" />
+<text x="311" y="342" class="t-small">LoRA r=1</text>
+<line x1="512" y1="338" x2="530" y2="338" class="line cm" />
+<text x="536" y="342" class="t-small">Head only</text>
+</svg>
+<figcaption id="fig-mech-cap">Why LoRA forgets less. Each line joins one method's results at step sizes 0.03, 0.1 and 0.3 (mean of 3 seeds); further left means more of task 2 learned, lower means less forgetting. Giving the head a head start, either by training it alone for the first 5% of steps or by slowing the shared layer 10&times;, matches LoRA's low forgetting at full rank and learns more. It does nothing when the features themselves must change (right).</figcaption>
+</figure>

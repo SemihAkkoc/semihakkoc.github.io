@@ -1,0 +1,15 @@
+<div class="lec-table-wrap"><table class="lec-compare pr-table pr-table--lmsc">
+<thead><tr><th>Predictor</th><th class="pr-num">Full FT<span class="pr-sub2">across tasks</span></th><th class="pr-num">LoRA r=4<span class="pr-sub2">across tasks</span></th><th class="pr-num">LoRA r=16<span class="pr-sub2">across tasks</span></th><th class="pr-num">LoRA r=64<span class="pr-sub2">across tasks</span></th><th class="pr-num">Across methods<span class="pr-sub2">within a task</span></th></tr></thead>
+<tbody>
+<tr><th>Linear-probe accuracy of θ* features (−)</th><td class="pr-num">-0.17</td><td class="pr-num">+0.03</td><td class="pr-num">+0.02</td><td class="pr-num">+0.09</td><td class="pr-num">&ndash;</td></tr>
+<tr><th>Fréchet distance of θ* features</th><td class="pr-num pr-best">+0.62</td><td class="pr-num pr-best">+0.79</td><td class="pr-num pr-best">+0.77</td><td class="pr-num pr-best">+0.84</td><td class="pr-num">&ndash;</td></tr>
+<tr><th>Task2Vec: diagonal-Fisher cosine (−)</th><td class="pr-num">-0.24</td><td class="pr-num">+0.03</td><td class="pr-num">+0.05</td><td class="pr-num">+0.10</td><td class="pr-num">&ndash;</td></tr>
+<tr><th>Gradient cosine at θ* (−)</th><td class="pr-num">+0.58</td><td class="pr-num">+0.60</td><td class="pr-num">+0.61</td><td class="pr-num">+0.58</td><td class="pr-num">+0.21</td></tr>
+<tr><th>SGD curvature along −∇L₂</th><td class="pr-num">-0.57</td><td class="pr-num">&ndash;</td><td class="pr-num">&ndash;</td><td class="pr-num">&ndash;</td><td class="pr-num">&ndash;</td></tr>
+<tr><th>AdamW-aware curvature along m/√v</th><td class="pr-num">-0.15</td><td class="pr-num">-0.02</td><td class="pr-num">-0.13</td><td class="pr-num">-0.27</td><td class="pr-num">+0.37</td></tr>
+<tr><th>AdamW-aware forecast (alignment + curvature)</th><td class="pr-num">-0.21</td><td class="pr-num">-0.43</td><td class="pr-num">-0.23</td><td class="pr-num">-0.32</td><td class="pr-num">+0.37</td></tr>
+<tr><th>Trainable parameters (LoRA rank)</th><td class="pr-num">&ndash;</td><td class="pr-num">&ndash;</td><td class="pr-num">&ndash;</td><td class="pr-num">&ndash;</td><td class="pr-num pr-best">+0.42</td></tr>
+<tr><td colspan="6" class="pr-sub">Short probe run (not available before training)</td></tr>
+<tr><th>Probe: accuracy drop after 5% of the steps</th><td class="pr-num">+0.18</td><td class="pr-num">+0.13</td><td class="pr-num">+0.12</td><td class="pr-num">+0.30</td><td class="pr-num">+0.56</td></tr>
+<tr><th>Probe: accuracy drop after 25% of the steps</th><td class="pr-num">+0.48</td><td class="pr-num">+0.53</td><td class="pr-num">+0.39</td><td class="pr-num">+0.52</td><td class="pr-num">+0.42</td></tr>
+</tbody></table></div>

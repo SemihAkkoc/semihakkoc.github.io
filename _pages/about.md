@@ -54,6 +54,16 @@ research:
 
 # ---------------------------------------------------------------- 05 · Projects
 projects:
+  - name: Predicting Forgetting from Gradients
+    url: /cmsc838b/final/
+    tag: CMSC 838B &middot; UMD
+    featured: true
+    text: >
+      When a pretrained model is fine-tuned on a new task, how much of an old one does it lose, and can the gradients
+      computed before training predict it? Forgetting is split exactly into gradient alignment and curvature with
+      autodiff, LoRA's protection is traced to its head start rather than its low rank, and predictors are tested from
+      a teacher&ndash;student model up to GPT-2. Report, slides and code.
+    tech: [PyTorch, torch.func, LoRA, GPT-2, Hessian-vector products]
   - name: Li-Fi Protocol on an FPGA
     url: https://github.com/SemihAkkoc/LiFi
     text: >

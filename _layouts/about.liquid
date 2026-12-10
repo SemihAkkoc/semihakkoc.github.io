@@ -228,10 +228,12 @@ layout: default
             </div>
           {% endcapture %}
           {% assign delay = forloop.index0 | modulo: 2 %}
+          {% if project.featured %}{% assign wide = ' ed-project-card--wide' %}{% else %}{% assign wide = '' %}{% endif %}
           {% if project.url %}
-            <a href="{{ project.url }}" class="ed-card ed-project-card ed-project-link reveal reveal-delay-{{ delay }}">{{ project_inner }}</a>
+            {% if project.url contains '://' %}{% assign href = project.url %}{% else %}{% assign href = project.url | relative_url %}{% endif %}
+            <a href="{{ href }}" class="ed-card ed-project-card{{ wide }} ed-project-link reveal reveal-delay-{{ delay }}">{{ project_inner }}</a>
           {% else %}
-            <div class="ed-card ed-project-card reveal reveal-delay-{{ delay }}">{{ project_inner }}</div>
+            <div class="ed-card ed-project-card{{ wide }} reveal reveal-delay-{{ delay }}">{{ project_inner }}</div>
           {% endif %}
         {% endfor %}
       </div>

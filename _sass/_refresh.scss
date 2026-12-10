@@ -1305,6 +1305,11 @@ p.ed-timeline-desc {
   }
 }
 
+// A featured project (front matter `featured: true`) spans the whole row
+.ed-project-card--wide {
+  grid-column: 1 / -1;
+}
+
 .ed-project-body {
   display: flex;
   flex: 1;

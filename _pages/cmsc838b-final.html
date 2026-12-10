@@ -1,0 +1,683 @@
+---
+layout: proposal
+permalink: /cmsc838b/final/
+title: Predicting Forgetting from Gradients · CMSC 838B Final Report
+description: >
+  Final report and presentation for the CMSC 838B course project (Fall 2026): catastrophic forgetting during fine-tuning,
+  split exactly into gradient alignment and curvature with automatic differentiation, full fine-tuning versus LoRA, and
+  how well forgetting can be predicted before fine-tuning, from a teacher-student model to GPT-2.
+talk_minutes: 14 # length of the final presentation; drives the timer in presentation mode
+---
+
+{% comment %}
+  Final report and slide deck (Dec 2026). Uses the proposal layout: every section.prop-slide is one slide in
+  presentation mode (P), and .prop-detail blocks show only when reading, so the page is both the talk and the
+  written report. Figures and tables are generated from the experiment results by make_final.py in the course
+  project folder and written to _includes/cmsc838b-final/; extra styles live in _sass/_progress.scss.
+{% endcomment %}
+
+<!-- Title -->
+<section class="prop-slide prop-title" id="final-title">
+  <div class="prop-inner">
+    <p class="ed-hero-label">CMSC 838B &middot; Final Project Report &middot; December 2026</p>
+    <h1 class="prop-title-main">Predicting <em>forgetting</em> from gradients</h1>
+    <p class="prop-title-sub">
+      How much does a fine-tuned model forget, why does LoRA sometimes forget less, and can the gradients available before
+      fine-tuning tell? Measured exactly with automatic differentiation, from a teacher&ndash;student model to GPT-2.
+    </p>
+    <p class="prop-byline">
+      <strong>Semih Akko&ccedil;</strong> &middot; ECE Ph.D., University of Maryland &middot; Instructor: Prof. Ming C. Lin
+    </p>
+    <div class="ed-hero-tags">
+      <span class="ed-hero-tag">Continual Learning</span>
+      <span class="ed-hero-tag">LoRA</span>
+      <span class="ed-hero-tag">Hessian&ndash;Vector Products</span>
+      <span class="ed-hero-tag">Hypergradients</span>
+      <span class="ed-hero-tag">GPT-2</span>
+    </div>
+    <div class="prop-actions prop-detail">
+      <a href="#present-1" class="ed-btn"><i class="fa-solid fa-play"></i> Present &middot; {{ page.talk_minutes }} min</a>
+      <a href="#recap" class="ed-text-link">Read the report <span>&darr;</span></a>
+      <a href="{{ '/assets/files/cmsc838b-forgetting-code.zip' | relative_url }}" class="ed-text-link">Code (.zip) <span>&darr;</span></a>
+    </div>
+    <p class="prop-hint prop-detail">
+      <kbd>P</kbd> present &middot; <kbd>&larr;</kbd> <kbd>&rarr;</kbd> move &middot; <kbd>F</kbd> full screen &middot; <kbd>T</kbd> restart
+      timer &middot; <kbd>Esc</kbd> exit
+    </p>
+    <p class="pr-meta prop-detail">
+      Earlier: <a href="{{ '/cmsc838b/' | relative_url }}">Proposal</a> &middot;
+      <a href="{{ '/cmsc838b/lecture/' | relative_url }}">Lecture (Nov 17)</a> &middot;
+      <a href="{{ '/cmsc838b/progress/' | relative_url }}">Progress report (Nov 21)</a>
+    </p>
+  </div>
+</section>
+
+<!-- 01 · Recap -->
+<section class="prop-slide prop-slide--alt" id="recap">
+  <div class="prop-inner">
+    {% include section_header.liquid n=1 label='Recap' title='Fine-tuning learns the new task and erodes the old one' %}
+    <p class="prop-lead prop-lead--tight">
+      Pretrained models are adapted again and again, and each round can overwrite what earlier rounds taught. The proposal asked
+      three questions. Short answers first; the evidence follows.
+    </p>
+    <div class="prop-grid prop-grid--3">
+      <div class="ed-card prop-card">
+        <span class="prop-label">Q1 &middot; Task similarity</span>
+        <p><strong>How does similarity between the tasks change forgetting?</strong></p>
+        <p>
+          Forgetting falls as the features of the two tasks become more alike. It peaks at <em>intermediate</em> similarity, as
+          reported by Lee et al., only when the new task starts with a fresh output head.
+        </p>
+      </div>
+      <div class="ed-card prop-card">
+        <span class="prop-label">Q2 &middot; Full FT vs. LoRA</span>
+        <p><strong>Does a low-rank update forget differently, and why?</strong></p>
+        <p>
+          LoRA forgets much less only when the new task can be absorbed by the output head, and the reason is not low rank: its
+          update starts at zero, so the head learns first. Full fine-tuning given the same head start forgets as little and learns more.
+          On GPT-2, whose new tasks need new features, a head start does not protect.
+        </p>
+      </div>
+      <div class="ed-card prop-card">
+        <span class="prop-label">Q3 &middot; Prediction</span>
+        <p><strong>Can gradients computed before fine-tuning predict forgetting?</strong></p>
+        <p>
+          Partly. In the teacher&ndash;student model a linearized forecast reaches 0.6 and a probe of 3% of the run 0.93. On GPT-2,
+          feature distance and gradient cosine rank tasks (0.6&ndash;0.8), and gradients locate where forgetting happens, but no
+          quantity computed before training beats parameter count at ranking methods.
+        </p>
+      </div>
+    </div>
+    <div class="prop-grid prop-grid--2 pr-sota">
+      <div>
+        <h3 class="prop-col-title prop-col-title--later">What was known</h3>
+        <ul class="prop-list prop-list--compact">
+          <li>Forgetting depends on task similarity, non-monotonically
+            (<a class="prop-cite" href="#ref-lee21">Lee et al. 2021</a>, <a class="prop-cite" href="#ref-ramasesh21">Ramasesh et al. 2021</a>).</li>
+          <li>Protecting sensitive directions limits it: EWC, GEM, OGD
+            (<a class="prop-cite" href="#ref-kirkpatrick17">Kirkpatrick et al. 2017</a>).</li>
+          <li>LoRA learns less and forgets less than full fine-tuning of LLMs
+            (<a class="prop-cite" href="#ref-biderman24">Biderman et al. 2024</a>).</li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="prop-col-title prop-col-title--later">What was open</h3>
+        <ul class="prop-list prop-list--compact">
+          <li><strong>Which similarity?</strong> Input, representation, gradient and Fisher similarity disagree.</li>
+          <li><strong>Fair comparisons.</strong> &ldquo;Forgets less&rdquo; is confounded with &ldquo;learns less&rdquo;.</li>
+          <li><strong>Prediction, not post-mortem.</strong> No cheap test says, before training, how much will be forgotten.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 · Method -->
+<section class="prop-slide" id="method">
+  <div class="prop-inner">
+    {% include section_header.liquid n=2 label='Differentiable programming' title='Forgetting is a differentiable quantity, so measure every piece' %}
+    <p class="prop-lead prop-lead--tight">
+      One fine-tuning step \(\Delta\theta\) changes the old task's loss by an exact Taylor expansion. Summed over the run, it
+      splits forgetting into <strong>gradient alignment</strong> and <strong>curvature</strong>:
+    </p>
+    <div class="ed-card prop-equation">
+      <div class="prop-equation-row">
+        <div>$$\underbrace{\mathcal{L}_1(\theta_T) - \mathcal{L}_1(\theta^\star)}_{\text{forgetting } F} \;=\; \sum_{t}\Big[\, \underbrace{\nabla\mathcal{L}_1(\theta_t)\cdot\Delta\theta_t}_{\text{alignment}} \;+\; \underbrace{\tfrac12\,\Delta\theta_t^{\top} H_1(\theta_t)\, \Delta\theta_t}_{\text{curvature}} \Big] \;+\; O\big(\textstyle\sum_t \|\Delta\theta_t\|^3\big)$$</div>
+      </div>
+      <p class="prop-equation-caption">With gradient-descent steps \(\Delta\theta = -\eta\nabla\mathcal{L}_2\), alignment grows like \(\eta\) and curvature like \(\eta^2\).</p>
+    </div>
+    <div class="lec-table-wrap">
+      <table class="lec-compare pr-table pr-table--tools">
+        <thead><tr><th>Quantity</th><th>How automatic differentiation computes it</th><th>Used for</th></tr></thead>
+        <tbody>
+          <tr><td>\(\nabla\mathcal{L}_1\cdot\Delta\theta\) and \(\tfrac12\Delta\theta^{\top}H_1\Delta\theta\), every step</td>
+            <td>Forward-over-reverse: one <code>jvp</code> of <code>grad</code> returns \(\nabla\mathcal{L}_1\) and \(H_1\Delta\theta\) together; on GPT-2, double backward</td>
+            <td>Checking the split exactly</td></tr>
+          <tr><td>\(d^{\top}H_1 d\) along the direction the optimizer will move</td>
+            <td>Hessian&ndash;vector products through all 124M GPT-2 weights, in micro-batches; \(d = m/\sqrt{v}\) for AdamW</td>
+            <td>Sensitivity predictors, per-block attribution</td></tr>
+          <tr><td>\(\lambda_{\max}(H_1)\)</td><td>Power iteration on Hessian&ndash;vector products</td><td>Sharpness against step size</td></tr>
+          <tr><td>Jacobians \(J_1, J_2\) at \(\theta^\star\)</td><td>Forward mode (<code>jacfwd</code>)</td><td>Linearized (NTK) forecast of the whole run</td></tr>
+          <tr><td>\(\partial F / \partial(\text{step-size schedule})\)</td><td>Reverse mode through 3,000 unrolled updates (second order)</td><td>Learning per-layer schedules</td></tr>
+          <tr><td>Diagonal Fisher</td><td>Per-example gradients</td><td>Task2Vec baseline</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="prop-more prop-detail">
+      <p class="ed-eyebrow">In more detail</p>
+      <p>
+        <strong>Exact bookkeeping.</strong> In the teacher&ndash;student model, every step evaluates
+        <code>jvp(grad(L1), (θ,), (Δθ,))</code>: the primal output is \(\nabla\mathcal{L}_1(\theta_t)\) and the tangent output is
+        \(H_1(\theta_t)\Delta\theta_t\), so both terms cost about two gradient evaluations, in float64 on 8,000 held-out inputs. On
+        GPT-2 the same quantities come from double backward (<code>autograd.grad</code> with <code>create_graph=True</code>), split
+        into micro-batches of 8 to fit in memory.
+      </p>
+      <p>
+        <strong>AdamW's direction.</strong> AdamW does not move along \(-\nabla\mathcal{L}_2\): early in training each weight moves by
+        about \(\eta\, m/\sqrt{v}\), where \(m\) and \(v\) are running means of the gradient and of its square. The AdamW-aware
+        predictors estimate \(m\) and \(v\) at \(\theta^\star\) from 64 task-2 examples (the mean and second moment of micro-batch
+        gradients, rescaled to batch size 32), and forecast
+        \(\hat F = D\,\nabla\mathcal{L}_1\cdot d + \tfrac12 D^2\, d^{\top}H_1 d\) with \(D\) the summed learning rate over the run.
+      </p>
+      <p>
+        <strong>Linearized forecast.</strong> Linearizing the network at \(\theta^\star\) turns task-2 training into gradient flow on a
+        quadratic, \(\dot\delta = -(b + G\delta)\) with \(G = J_2^{\top}J_2/n\) and \(b = \nabla\mathcal{L}_2\), which has the closed form
+        \(\delta(t) = -V\,\mathrm{diag}\big((1-e^{-\lambda t})/\lambda\big)V^{\top} b\) from one eigendecomposition. The forecast is the
+        resulting change in task-1 loss, \(r_1^{\top}J_1\delta/n + \|J_1\delta\|^2/2n\), at \(t = \eta T\)
+        (<a class="prop-cite" href="#ref-jacot18">Jacot et al. 2018</a>, <a class="prop-cite" href="#ref-lee19">Lee et al. 2019</a>).
+      </p>
+      <p>
+        <strong>Hypergradients.</strong> A whole fine-tuning run is a differentiable program. With step sizes as inputs, reverse-mode
+        differentiation of the final losses through all updates gives their exact gradient with respect to the schedule
+        (<a class="prop-cite" href="#ref-maclaurin15">Maclaurin et al. 2015</a>). Each update contains a gradient, so this is a
+        second-order computation, done here by building the graph of the unrolled run.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- 03 · What was done -->
+<section class="prop-slide prop-slide--alt" id="built">
+  <div class="prop-inner">
+    {% include section_header.liquid n=3 label='What was done' title='What is borrowed, and what was implemented for this project' %}
+    <div class="prop-grid prop-grid--2">
+      <div class="ed-card prop-card">
+        <span class="prop-label">Borrowed</span>
+        <ul class="prop-list prop-list--compact">
+          <li><strong>Libraries:</strong> PyTorch and <code>torch.func</code>; Hugging Face Transformers, PEFT (LoRA) and Datasets; SciPy.</li>
+          <li><strong>Model and data:</strong> GPT-2 small weights; AG News, DBpedia-14, SST-2, MNLI.</li>
+          <li><strong>Setups and ideas:</strong> the teacher&ndash;student task construction (<a class="prop-cite" href="#ref-lee21">Lee et al. 2021</a>);
+            LoRA (<a class="prop-cite" href="#ref-hu22">Hu et al. 2022</a>); linear probing before fine-tuning
+            (<a class="prop-cite" href="#ref-kumar22">Kumar et al. 2022</a>); NTK linearization; hypergradients through training;
+            Task2Vec and Fr&eacute;chet distance as similarity baselines.</li>
+        </ul>
+      </div>
+      <div class="ed-card prop-card">
+        <span class="prop-label">Implemented for this project</span>
+        <ul class="prop-list prop-list--compact">
+          <li>A teacher&ndash;student harness with a frozen task-1 head, full fine-tuning, LoRA and head-only training, and exact
+            per-step bookkeeping of both forgetting terms; the same bookkeeping on GPT-2.</li>
+          <li>Predictors: curvature and distance, an AdamW-aware forecast, a linearized forecast, short probes, per-block sensitivity.</li>
+          <li>Experiments: the mechanism test, head-initialization and width variants, task-1 step-size sweep, learned step-size
+            schedules, the GPT-2 task ladder with three LoRA ranks and three seeds, per-block resets, the block-freezing test.</li>
+          <li>About 2,500 lines of Python; every figure here is regenerated from saved results.
+            <a href="{{ '/assets/files/cmsc838b-forgetting-code.zip' | relative_url }}">Code</a>.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="prop-grid prop-grid--2">
+      <div>
+        <h3 class="prop-col-title prop-col-title--later">Controlled model: teacher&ndash;student</h3>
+        <p class="lec-text">
+          Two teacher networks define the tasks: <strong>feature similarity</strong> \(\gamma\) mixes their first layers and
+          <strong>readout similarity</strong> \(\rho\) their output weights. A student learns task 1, then task 2 through a shared layer
+          (fully or with LoRA) and a new head, while the task-1 head stays frozen. About 2,700 runs.
+        </p>
+      </div>
+      <div>
+        <h3 class="prop-col-title prop-col-title--later">Real model: GPT-2 small</h3>
+        <p class="lec-text">
+          Fine-tuned on AG News, then on one of four tasks ordered from near to far: new AG News data, DBpedia-14, SST-2, MNLI.
+          Full fine-tuning or LoRA \(r = 4, 16, 64\), AdamW, 500 steps, 3 seeds. Forgetting is the drop in AG News accuracy.
+        </p>
+      </div>
+    </div>
+
+    <div class="prop-more prop-detail">
+      <p class="ed-eyebrow">Setup in full</p>
+      <p>
+        <strong>Teacher&ndash;student.</strong> Inputs \(x \sim \mathcal{N}(0, I_{100})\); teachers and students are two-layer networks
+        with erf units (4 each unless stated). Teacher features have unit norm and readouts a common norm. The student learns task 1 by
+        online SGD (batch 128, 12,000 steps), then task 2 for 3,000 steps at step size 0.1 unless stated otherwise, with the task-2
+        head initialized as a copy of the task-1 head. LoRA adapts the shared layer as \(U^\star + BA\) with \(A\) random, \(B = 0\).
+        Forgetting is the rise in task-1 loss on 8,000 held-out inputs divided by the loss of predicting zero (1 = no better than
+        predicting zero).
+      </p>
+      <p>
+        <strong>GPT-2.</strong> GPT-2 small (124M) reads the last token through a linear head per task; inputs are truncated to 64
+        tokens. Task 1 is AG News (60,000 texts, 600 steps of batch 32, AdamW at \(2\times10^{-5}\), 90.7&ndash;92.0% test accuracy by seed). Each task 2
+        trains for 500 steps with batch 32: full fine-tuning at \(2\times10^{-5}\), or LoRA with \(\alpha = 2r\) on all attention and
+        MLP projections at \(2\times10^{-4}\); new heads at \(10^{-3}\); 50 warm-up steps. Forgetting is measured on 2,000 AG News
+        test examples through the frozen task-1 head. Seeds change the data order, the task-1 run and the heads.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- 04 · Identity, teacher-student -->
+<section class="prop-slide" id="identity">
+  <div class="prop-inner">
+    {% include section_header.liquid n=4 label='Result 1 &middot; The split' title='The split is exact, and the step size decides which term matters' %}
+    <p class="lec-text">
+      Summing the two terms over 3,000 steps recovers measured forgetting on every one of the 288 runs where they were tracked
+      (median error 0.03%). Gradient alignment alone does not: at small steps it explains nearly everything, by step size 0.3
+      almost nothing, and above that the expansion itself fails. This is the &eta;-versus-&eta;&sup2; trade-off from the proposal,
+      measured.
+    </p>
+    {% include cmsc838b-final/fig-identity.html %}
+  </div>
+</section>
+
+<!-- 05 · Identity, GPT-2 -->
+<section class="prop-slide prop-slide--alt" id="identity-gpt2">
+  <div class="prop-inner">
+    {% include section_header.liquid n=4 label='Result 1 &middot; The split' title='On GPT-2 the split holds too, and with AdamW alignment carries the forgetting' %}
+    <p class="lec-text">
+      The same bookkeeping on GPT-2, every step of the first 100 steps of fine-tuning on MNLI. At the study's learning rate,
+      alignment plus curvature accounts for the change in AG News loss step by step: what is left is 0.1% of the per-step changes.
+      Alignment alone gives 93% of the forgetting and curvature 7%. At a 5&times; larger learning rate curvature's share rises to
+      17%, as in the teacher&ndash;student model. Plain SGD is different: its steps <em>help</em> AG News to first order, and all of
+      its forgetting is curvature from a few large early steps, one of them large enough that the quadratic term is no longer enough.
+    </p>
+    {% include cmsc838b-final/fig-lm-identity.html %}
+    <div class="prop-more prop-detail">
+      <p class="ed-eyebrow">Setup</p>
+      <p>
+        From \(\theta^\star\), GPT-2 trains on MNLI for 100 steps. Before every step the weights are saved; after it, the exact
+        gradient and Hessian&ndash;vector product of the AG News loss along the step are computed at the old weights (double backward,
+        dropout off), and the AG News loss on 32 fixed examples is measured before and after. AdamW at \(2\times10^{-5}\) (the
+        study's setting) and \(10^{-4}\); plain SGD at 0.002 for comparison. On GPT-2, SGD's forgetting is set by a few early
+        steps: at 0.002 the second step is 25 times longer than the average step and leaves a third-order remainder of 0.04; at 0.01
+        that step has norm 6 and the quadratic term overshoots the measured change about 18-fold; at 0.05 training diverged within
+        two steps. Under AdamW, the first step is the one exception to alignment's dominance: every weight moves by about the
+        learning rate, and that step's change is mostly curvature.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- 06 · Similarity -->
+<section class="prop-slide" id="similarity">
+  <div class="prop-inner">
+    {% include section_header.liquid n=5 label='Result 2 &middot; Full FT vs. LoRA' title='LoRA forgets less only when the head can absorb the change' %}
+    <p class="lec-text">
+      When the two tasks share their readouts (\(\rho = 1\)), forgetting falls almost linearly with feature similarity, and full
+      fine-tuning and every LoRA rank forget about the same. When the readouts differ, full fine-tuning forgets nearly everything,
+      even at \(\gamma = 1\) where the features are identical: it rewrites the shared layer instead of just the head. LoRA does not,
+      and the lower the rank, the less it forgets.
+    </p>
+    {% include cmsc838b-final/fig-similarity.html %}
+  </div>
+</section>
+
+<!-- 07 · Mechanism -->
+<section class="prop-slide prop-slide--alt" id="mechanism">
+  <div class="prop-inner">
+    {% include section_header.liquid n=5 label='Result 2 &middot; Full FT vs. LoRA' title='The reason is a head start, not low rank' %}
+    <p class="lec-text">
+      LoRA's \(B\) starts at zero, so in its first steps the shared layer barely moves and the new head fits first. Giving full
+      fine-tuning the same head start reproduces LoRA's protection at full rank. When the readouts differ, training only the head
+      for the first 5% of steps (LP-FT) cuts forgetting from 1.92 to 0.36, and slowing the shared layer 10&times; cuts it to 0.28.
+      Both leave 4&ndash;45&times; less task-2 loss than LoRA \(r = 1\), which forgets 0.19. At matched learning, a 100&times; slower
+      shared layer forgets 0.02, eight times less than LoRA \(r = 1\). When the features themselves must change (right), a head
+      start changes nothing, and LoRA forgets <em>more</em> than full fine-tuning while learning less.
+    </p>
+    {% include cmsc838b-final/fig-mech.html %}
+    <div class="prop-more prop-detail">
+      <p class="ed-eyebrow">Details</p>
+      <p>
+        All variants start from the same \(\theta^\star\) and see the same task-2 batches. &ldquo;Shared-layer step &times;0.1&rdquo;
+        multiplies only the shared layer's step size; the head keeps the full step. LP-FT freezes the shared layer for the first 150
+        of 3,000 steps (with 600 head-only steps the results are similar). Slowing the shared layer 100&times; (not drawn) forgets
+        0.023 at step size 0.1 and leaves 1.5% of the task-2 loss, against 0.185 and 1.4% for LoRA \(r = 1\). This is the feature-distortion
+        argument of <a class="prop-cite" href="#ref-kumar22">Kumar et al. 2022</a>, now isolated as the cause of LoRA's advantage
+        in this model.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- 08 · Hypergradients -->
+<section class="prop-slide" id="hypergradients">
+  <div class="prop-inner">
+    {% include section_header.liquid n=5 label='Result 2 &middot; Full FT vs. LoRA' title='Differentiating through fine-tuning finds the head start, when it can reach it' %}
+    <p class="lec-text">
+      A whole fine-tuning run is a differentiable program, so its step sizes can be learned: reverse mode through all 3,000
+      updates gives the gradient of forgetting (plus a price on unfinished learning) with respect to a step-size schedule for each
+      layer. Starting from plain full fine-tuning, hypergradient descent slows the shared layer 3&ndash;20&times; and raises the
+      head's step toward 1, which is the head start. On two of three seeds this cuts forgetting from 1.65 to 0.15 and from 2.05 to
+      0.11, about half of what LP-FT leaves. On the third it stalls in a different local optimum (1.90 to 1.72): there the
+      hypergradient at the starting point favors a <em>faster</em> shared layer. When the features must change, there is little to
+      gain (0.91 to 0.90).
+    </p>
+    {% include cmsc838b-final/fig-hyper.html %}
+    <div class="prop-more prop-detail">
+      <p class="ed-eyebrow">Forgetting, and below it the task-2 loss left, for each schedule</p>
+      {% include cmsc838b-final/table-hyper.html %}
+      <p class="ed-eyebrow">Setup</p>
+      <p>
+        Fine-tuning is full-batch gradient descent on 1,000 task-2 inputs for 3,000 steps, starting from \(\theta^\star\) with the head
+        copied. The shared layer and the head each get a step size per tenth of the run (20 numbers, optimized in log space, capped
+        at 1). The objective is forgetting plus \(\mu\) times the task-2 loss left, both normalized and measured on held-out inputs;
+        Adam on the log step sizes, 60 hypergradient steps, starting from 0.1 everywhere (plain full fine-tuning). Each hypergradient
+        differentiates through all 3,000 updates and takes about 2 seconds. With weight 1 instead of 10 on the task-2 loss, the two
+        successful seeds forget even less (0.07 and 0.03) but leave about 2% of the task-2 loss, and seed 1 stalls again (1.70).
+        A gentler outer optimizer (step 0.03, 150 iterations) stalls at the same point on seed 1.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- 09 · Peak -->
+<section class="prop-slide prop-slide--alt" id="peak">
+  <div class="prop-inner">
+    {% include section_header.liquid n=6 label='Result 3 &middot; Task similarity' title='The intermediate-similarity peak needs a fresh head' %}
+    <p class="lec-text">
+      Lee et al. found that forgetting peaks at intermediate similarity; the progress report's sweep did not. The missing ingredient
+      is how the new head starts. With the head copied from task 1, forgetting falls steadily with similarity at every width. With a
+      fresh head it peaks at intermediate similarity in all three settings (\(\gamma = 0.3\), \(0.5\) and \(0.3\)). Spare student units
+      lower the curve but do not create the peak.
+    </p>
+    {% include cmsc838b-final/fig-peak.html %}
+    <div class="prop-more prop-detail">
+      <p class="ed-eyebrow">Why the head matters</p>
+      <p>
+        A copied head points task-2 training at the existing features: whatever the new task needs, the shared layer is pushed to
+        produce it through the old readout, so the more different the features, the more is overwritten. A fresh head starts near
+        zero and is learned together with the features. When the new features are nearly orthogonal to the old ones (\(\gamma \approx
+        0\)), they can be built in directions task 1 hardly uses; when they overlap partly, building them means rotating the old ones.
+        It is the same lesson as Result 2: how much is forgotten depends on what the head does early in fine-tuning.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- 10 · Step size -->
+<section class="prop-slide" id="step-size">
+  <div class="prop-inner">
+    {% include section_header.liquid n=6 label='Result 3 &middot; Step size' title='A larger task-1 step makes later forgetting less curved' %}
+    <p class="lec-text">
+      Following Prof. Lin's question on step size: training task 1 with a larger step ends in a slightly flatter \(\theta^\star\)
+      (\(\lambda_{\max}\) from 1.45 to 1.32, at the stability limit \(2/\eta_1\) for the largest step), and the curvature part of
+      later forgetting falls 1.5&ndash;4&times; across the range. When the readouts differ, total forgetting falls with it (full
+      fine-tuning from 1.56 to 0.87). When the features must change, the alignment part grows by about as much and the total barely
+      moves. \(\lambda_{\max}\) alone predicts little (Spearman &minus;0.13 to 0.40 within a setting): what matters is the
+      curvature along the path fine-tuning takes, not along the sharpest direction.
+    </p>
+    {% include cmsc838b-final/fig-eta1.html %}
+    <div class="prop-more prop-detail">
+      <p class="ed-eyebrow">Setup</p>
+      <p>
+        A student with 8 units learns a 4-unit teacher, so task 1 has many exact solutions and the step size can choose among them.
+        Task 1 trains for 12,000 online SGD steps at a constant \(\eta_1 \in \{0.25, 0.5, 1, 1.5\}\); at \(\eta_1 = 2\) training
+        diverges. \(\lambda_{\max}\) is the top eigenvalue of the task-1 Hessian over both layers, by 300 power iterations on exact
+        Hessian&ndash;vector products. Task 2 then trains at \(\eta_2 = 0.1\) for 3,000 steps, with the split into alignment and
+        curvature tracked every step. One caveat: at \(\eta_1 = 1.5\) constant-step SGD keeps bouncing, so task 1 ends at a higher
+        loss (\(5.6\times10^{-4}\) of the loss of predicting zero, against \(2\)&ndash;\(4\times10^{-5}\)); forgetting is measured
+        from each \(\theta^\star\)'s own loss, but part of the large drop at that step size may come from this.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- 11 · GPT-2 ladder -->
+<section class="prop-slide prop-slide--alt" id="gpt2">
+  <div class="prop-inner">
+    {% include section_header.liquid n=7 label='Result 4 &middot; GPT-2' title='On GPT-2, forgetting follows task distance, and a head start does not protect' %}
+    <p class="lec-text">
+      GPT-2 fine-tuned on AG News is fine-tuned again on four tasks. More AG News data improves AG News slightly, SST-2 leaves it
+      unchanged, and DBpedia and MNLI cost 1.5&ndash;3 points. Between methods, most differences are smaller than the spread
+      between seeds. The exception is DBpedia, where LoRA \(r = 4\) forgets less than full fine-tuning in all three seeds (1.8
+      against 2.6). On MNLI, LoRA \(r = 64\) forgets the most and also learns the most. Giving full fine-tuning LoRA's head start
+      (LP-FT, details below) does not reduce forgetting here: every per-seed difference is under a point, in either direction.
+      It does help learning, raising MNLI accuracy from 58.7% to 60.4%. These tasks need new features, which in the
+      teacher&ndash;student model is the case where a head start does nothing.
+    </p>
+    {% include cmsc838b-final/table-lm.html %}
+    <p class="pr-note">
+      Each cell: AG News accuracy lost, in points (mean &plusmn; s.d. over 3 seeds), and below it the task-2 accuracy (%).
+      &theta;* scores 90.7&ndash;92.0% on AG News, depending on the seed. Negative values: AG News accuracy went up.
+    </p>
+    <div class="prop-more prop-detail">
+      <p class="ed-eyebrow">Testing the head start on GPT-2 (LP-FT)</p>
+      <p class="lec-text">
+        LP-FT trains only the new head for the first 25 or 100 of the 500 steps; the backbone then starts its own 50-step warmup,
+        so the total number of steps is unchanged. Each run is paired with the full fine-tuning run from the same \(\theta^\star\)
+        on the same batches. With 100 head-only steps, the paired change in forgetting is &minus;0.1, +0.1 and +0.7 points on MNLI
+        and &minus;0.5, +0.3 and +1.0 on DBpedia. MNLI accuracy rises by 4.0, 1.2 and &minus;0.1 points. LoRA \(r = 4\)'s lower
+        forgetting on DBpedia (&minus;1.1, &minus;0.2 and &minus;0.9 against full fine-tuning) is therefore not a head start.
+      </p>
+      {% include cmsc838b-final/table-lm-lpft.html %}
+      <p class="pr-note">Same cells as above: AG News points lost (mean &plusmn; s.d. over 3 seeds) and task-2 accuracy (%).</p>
+      <p class="ed-eyebrow">The learning&ndash;forgetting frontier on MNLI</p>
+      <p class="lec-text">
+        Fixed learning rates compare methods at one point each. Sweeping the learning rate traces each method's trade-off between
+        learning MNLI and forgetting AG News. The two curves cross: at the lowest rates full fine-tuning forgets less for the same
+        MNLI accuracy (1.0 against 2.0 points at about 54%), in the middle LoRA does (3.7 points at 58.7%, where full fine-tuning's
+        curve passes about 5), and only full fine-tuning reaches 62%. As <a class="prop-cite" href="#ref-biderman24">Biderman et al.</a>
+        found for larger models, LoRA forgets less mainly where it learns less; at matched learning neither method consistently
+        forgets less.
+      </p>
+      {% include cmsc838b-final/fig-lm-frontier.html %}
+    </div>
+  </div>
+</section>
+
+<!-- 12 · Prediction, teacher-student -->
+<section class="prop-slide" id="prediction">
+  <div class="prop-inner">
+    {% include section_header.liquid n=8 label='Result 5 &middot; Prediction' title='Before fine-tuning, prediction reaches 0.6; a 3% probe reaches 0.93' %}
+    <p class="lec-text">
+      Rank correlation (Spearman) between each predictor and measured forgetting over the teacher&ndash;student sweep. The
+      linearized forecast, which runs the whole fine-tuning in closed form on the network linearized at \(\theta^\star\), is the best
+      quantity computed before fine-tuning for every LoRA rank (0.60&ndash;0.67, up from 0.37&ndash;0.63) and overall (0.61, up from
+      0.53). For full fine-tuning, plain task similarity is better still (0.91). None comes close to a short probe run: forgetting
+      measured after 3.3% of the steps already reaches 0.93. Linearizing again after a 1.7% probe helps full fine-tuning and
+      LoRA \(r = 4\) but not \(r = 1\).
+    </p>
+    {% include cmsc838b-final/table-ts-scorecard.html %}
+    <p class="pr-note">
+      180 runs per method (12 feature &times; 3 readout similarities &times; 5 seeds), 720 in all. Bold: the best quantity computed
+      before fine-tuning. Task similarity uses the teachers, which a practitioner does not have.
+    </p>
+  </div>
+</section>
+
+<!-- 13 · Prediction, GPT-2 -->
+<section class="prop-slide prop-slide--alt" id="prediction-gpt2">
+  <div class="prop-inner">
+    {% include section_header.liquid n=8 label='Result 5 &middot; Prediction' title='On GPT-2, feature distance and gradient conflict rank tasks; curvature forecasts do not' %}
+    <p class="lec-text">
+      The scorecard on GPT-2 asks two questions. <strong>Which task will make the model forget more?</strong> The distance
+      between the two tasks' features at \(\theta^\star\) ranks them best (0.62&ndash;0.84), and the plain gradient cosine is close
+      behind (about 0.6 for every method). The curvature forecasts that worked in the teacher&ndash;student model point the wrong
+      way here, even along AdamW's direction. <strong>Which method will forget more on a given task?</strong> Nothing computed before
+      training does better than counting trainable parameters (0.42). Short probes help less than in the teacher&ndash;student model:
+      after 5% of the steps GPT-2 has forgotten at most a point or two, which a 500-example evaluation barely resolves.
+    </p>
+    {% include cmsc838b-final/table-lm-scorecard.html %}
+    <p class="pr-note">
+      Across tasks: Spearman over the 12 (task, seed) pairs of each method. Across methods: Spearman over the four methods
+      within each (task, seed) pair, averaged over the 12 pairs. Signs are set so that a positive value means the predictor ranks
+      forgetting correctly; (&minus;) marks quantities where <em>lower</em> should mean more forgetting. Bold: best quantity
+      computed before fine-tuning. The forecasts use \(\theta^\star\) and 64 task-2 examples; the probes measure AG News accuracy
+      on 500 examples after 25 or 125 of the 500 steps.
+    </p>
+  </div>
+</section>
+
+<!-- 14 · Where -->
+<section class="prop-slide" id="where">
+  <div class="prop-inner">
+    {% include section_header.liquid n=9 label='Result 6 &middot; Where' title='Gradients do say where: freezing three predicted blocks halves forgetting' %}
+    <p class="lec-text">
+      Before fine-tuning, the AdamW-aware sensitivity splits task-1 curvature along AdamW's first step across GPT-2's blocks; most
+      of it sits in the first half of the network. After fine-tuning, resetting one block at a time to \(\theta^\star\) shows where
+      the lost accuracy actually sits. The two profiles agree (left, mean of six runs; Spearman 0.73), and AdamW's direction localizes
+      forgetting better than the plain gradient's (agreement positive in 11 of 12 full fine-tuning runs, median 0.28, against 9 of 12 and 0.16). The causal test
+      (right): freezing the three blocks ranked most sensitive <em>before</em> training cuts forgetting from 3.5 to 1.6 points on
+      MNLI and from 3.6 to 1.5 on DBpedia, as well as the three blocks picked <em>afterwards</em> from the resets, for at most one
+      point of task-2 accuracy. Random blocks are hit or miss.
+    </p>
+    <div class="pr-fig-row">
+      {% include cmsc838b-final/fig-blocks.html %}
+      <div>
+        {% include cmsc838b-final/table-freeze.html %}
+        <p class="pr-note">
+          Seed 0, full fine-tuning; the frozen blocks get no updates during task 2. The oracle uses the outcome: the blocks whose
+          reset recovered the most accuracy in the unfrozen run (on 500 examples, so near-ties are broken arbitrarily). The second
+          random draw forgets least on MNLI but also learns 2.6 points less. Accuracy on 2,000 examples has a standard error of
+          about 0.6 points, so single differences below a point are within noise.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 15 · Contributions -->
+<section class="prop-slide prop-slide--alt" id="contributions">
+  <div class="prop-inner">
+    {% include section_header.liquid n=10 label='Contributions' title='What this project adds' %}
+    <div class="prop-grid prop-grid--2">
+      <div>
+        <ol class="prop-hypotheses">
+          <li>
+            <span class="prop-h">C1</span>
+            <p><strong>An exact split of forgetting</strong> into gradient alignment and curvature, checked step by step, with the
+            step size at which curvature takes over, in the teacher&ndash;student model and on GPT-2, where under AdamW alignment carries
+            93% of it.</p>
+          </li>
+          <li>
+            <span class="prop-h">C2</span>
+            <p><strong>Why LoRA forgets less:</strong> a head start, not low rank. Full fine-tuning with LP-FT or a slower shared
+            layer matches LoRA's protection and learns more; learned step-size schedules rediscover it on two of three seeds. On GPT-2,
+            where the new tasks need new features, the head start helps learning but not forgetting.</p>
+          </li>
+          <li>
+            <span class="prop-h">C3</span>
+            <p><strong>The intermediate-similarity peak</strong> appears only with a fresh task-2 head.</p>
+          </li>
+          <li>
+            <span class="prop-h">C4</span>
+            <p><strong>A predictor scorecard</strong> in both settings, with AdamW-aware and linearized forecasts against
+            Task2Vec, Fr&eacute;chet distance, linear probes and short probe runs. The best quantity before training is the linearized
+            forecast in the teacher&ndash;student model and feature distance or gradient cosine on GPT-2.</p>
+          </li>
+          <li>
+            <span class="prop-h">C5</span>
+            <p><strong>Where and whether to intervene:</strong> per-block attribution for full fine-tuning and LoRA, and a
+            block-freezing test against an oracle and random blocks: freezing three blocks chosen before training halves GPT-2's
+            forgetting.</p>
+          </li>
+        </ol>
+      </div>
+      <div>
+        <h3 class="prop-col-title">The proposal's hypotheses</h3>
+        <table class="lec-compare pr-table">
+          <tbody>
+            <tr><th>H1 &middot; Forgetting tracks alignment and sensitivity, not input similarity, and can peak at intermediate similarity</th>
+              <td>Partly. Forgetting peaks at intermediate similarity only with a fresh head. Alignment explains it at small steps, curvature
+              at large ones. On GPT-2, gradient alignment ranks tasks nearly as well as feature distance.</td></tr>
+            <tr><th>H2 &middot; LoRA forgets less because it sees only projected alignment</th>
+              <td>Not as stated. Low rank alone does not protect: the zero initialization gives the head a head start, and full-rank
+              fine-tuning with the same head start protects as well. On GPT-2 the head start does not explain LoRA \(r = 4\)'s
+              smaller forgetting on DBpedia; that remains open.</td></tr>
+            <tr><th>H3 &middot; Sensitivity-weighted predictors beat gradient cosine and representation similarity</th>
+              <td>Mixed. In the teacher&ndash;student model the linearized forecast beats gradient cosine for every method, though task
+              similarity is better for full fine-tuning. On GPT-2 curvature forecasts lose to both; sensitivity helps to locate forgetting,
+              not to size it.</td></tr>
+          </tbody>
+        </table>
+        <h3 class="prop-col-title prop-col-title--later">Limits</h3>
+        <ul class="prop-list prop-list--compact">
+          <li>One small LM, one task 1, classification heads; 3 seeds and 4 task pairs give 12 points per method on GPT-2.</li>
+          <li>The teacher&ndash;student results use one architecture family (two-layer erf networks).</li>
+          <li>GPT-2 forgets little here (at most about 3 points on average), and the spread between seeds is as large as the
+            differences between methods; the freezing and learning-rate tests use one seed.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 16 · Future work -->
+<section class="prop-slide" id="future">
+  <div class="prop-inner">
+    {% include section_header.liquid n=11 label='Future work' title='What comes next' %}
+    <ul class="prop-list prop-list--open">
+      <li><strong>Find what protects when features must change.</strong> On GPT-2, LP-FT does not reproduce LoRA \(r = 4\)'s
+        smaller forgetting on DBpedia. The next step is to compare LoRA with layer-wise learning rates and with the low-rank
+        projection of the alignment term, at matched learning, on larger instruction-tuned models.</li>
+      <li><strong>Learn the schedule on real models.</strong> Hypergradients through short unrolled runs (or their
+        implicit-differentiation approximations) to set per-layer learning rates that trade learning against forgetting.</li>
+      <li><strong>Close the prediction gap cheaply.</strong> The probe works because it sees the early, nonlinear part of
+        training. Linearizing in each optimizer's own geometry (AdamW's preconditioner, LoRA's bilinear form) is the next step.</li>
+      <li><strong>Theory.</strong> Order-parameter equations for the teacher&ndash;student model with a low-rank adapter and a
+        fresh or copied head, to derive the peak and the head-start effect.</li>
+      <li><strong>Loss-landscape views</strong> through \(\theta^\star\), the fine-tuned and the multitask solutions.</li>
+    </ul>
+    <p class="lec-text pr-thanks">Thank you. Questions?</p>
+  </div>
+</section>
+
+<!-- References -->
+<section class="prop-refs" id="references">
+  <div class="prop-inner">
+    {% include section_header.liquid label='References' title='Cited in this report' %}
+    <ol class="prop-refs-list">
+      <li id="ref-lee21">
+        S. Lee, S. Goldt, A. Saxe.
+        <a href="https://proceedings.mlr.press/v139/lee21e.html">Continual Learning in the Teacher-Student Setup: Impact of Task Similarity</a>.
+        ICML 2021.
+      </li>
+      <li id="ref-ramasesh21">
+        V. Ramasesh, E. Dyer, M. Raghu.
+        <a href="https://arxiv.org/abs/2007.07400">Anatomy of Catastrophic Forgetting: Hidden Representations and Task Semantics</a>.
+        ICLR 2021.
+      </li>
+      <li id="ref-kirkpatrick17">
+        J. Kirkpatrick et al.
+        <a href="https://www.pnas.org/doi/10.1073/pnas.1611835114">Overcoming Catastrophic Forgetting in Neural Networks</a>.
+        PNAS 2017.
+      </li>
+      <li id="ref-biderman24">
+        D. Biderman et al. <a href="https://arxiv.org/abs/2405.09673">LoRA Learns Less and Forgets Less</a>. TMLR 2024.
+      </li>
+      <li id="ref-hu22">
+        E. J. Hu et al. <a href="https://arxiv.org/abs/2106.09685">LoRA: Low-Rank Adaptation of Large Language Models</a>. ICLR 2022.
+      </li>
+      <li id="ref-kumar22">
+        A. Kumar, A. Raghunathan, R. Jones, T. Ma, P. Liang.
+        <a href="https://arxiv.org/abs/2202.10054">Fine-Tuning can Distort Pretrained Features and Underperform Out-of-Distribution</a>.
+        ICLR 2022.
+      </li>
+      <li id="ref-jacot18">
+        A. Jacot, F. Gabriel, C. Hongler.
+        <a href="https://arxiv.org/abs/1806.07572">Neural Tangent Kernel: Convergence and Generalization in Neural Networks</a>.
+        NeurIPS 2018.
+      </li>
+      <li id="ref-lee19">
+        J. Lee, L. Xiao, S. Schoenholz, Y. Bahri, R. Novak, J. Sohl-Dickstein, J. Pennington.
+        <a href="https://arxiv.org/abs/1902.06720">Wide Neural Networks of Any Depth Evolve as Linear Models Under Gradient Descent</a>.
+        NeurIPS 2019.
+      </li>
+      <li id="ref-maclaurin15">
+        D. Maclaurin, D. Duvenaud, R. Adams.
+        <a href="https://arxiv.org/abs/1502.03492">Gradient-based Hyperparameter Optimization through Reversible Learning</a>.
+        ICML 2015.
+      </li>
+      <li id="ref-achille19">
+        A. Achille et al. <a href="https://arxiv.org/abs/1902.03545">Task2Vec: Task Embedding for Meta-Learning</a>. ICCV 2019.
+      </li>
+      <li id="ref-heusel17">
+        M. Heusel, H. Ramsauer, T. Unterthiner, B. Nessler, S. Hochreiter.
+        <a href="https://arxiv.org/abs/1706.08500">GANs Trained by a Two Time-Scale Update Rule Converge to a Local Nash Equilibrium</a>.
+        NeurIPS 2017 (the Fr&eacute;chet distance).
+      </li>
+      <li id="ref-cohen21">
+        J. Cohen, S. Kaur, Y. Li, J. Z. Kolter, A. Talwalkar.
+        <a href="https://arxiv.org/abs/2103.00065">Gradient Descent on Neural Networks Typically Occurs at the Edge of Stability</a>. ICLR 2021.
+      </li>
+      <li id="ref-loshchilov19">
+        I. Loshchilov, F. Hutter. <a href="https://arxiv.org/abs/1711.05101">Decoupled Weight Decay Regularization</a>. ICLR 2019.
+      </li>
+      <li id="ref-radford19">
+        A. Radford, J. Wu, R. Child, D. Luan, D. Amodei, I. Sutskever.
+        <a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">Language Models are Unsupervised Multitask Learners</a>.
+        OpenAI, 2019.
+      </li>
+    </ol>
+    <p class="pr-note">The full reading list is on the <a href="{{ '/cmsc838b/' | relative_url }}#references">proposal page</a>.</p>
+  </div>
+</section>

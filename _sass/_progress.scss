@@ -136,3 +136,42 @@ p.pr-note + p.lec-text {
     }
   }
 }
+
+/* Final report (_pages/cmsc838b-final.html) ********************************/
+
+// Second line inside a table cell (e.g. task-2 accuracy under the forgetting value)
+table.lec-compare.pr-table span.pr-sub2 {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.72rem;
+  color: var(--text-light);
+}
+
+table.lec-compare.pr-table--tools {
+  td:first-child {
+    width: 34%;
+  }
+
+  td:last-child {
+    width: 24%;
+  }
+}
+
+.prop-grid.pr-sota {
+  margin-top: 0.5rem;
+}
+
+p.lec-text.pr-thanks {
+  margin-top: 2.5rem;
+  font-family: var(--serif);
+  font-size: 1.6rem;
+  color: var(--text);
+}
+
+.prop-detail .lec-table-wrap + .ed-eyebrow {
+  margin-top: 2.25rem;
+}
+
+.prop-detail p.pr-note + .ed-eyebrow {
+  margin-top: 2.25rem;
+}
