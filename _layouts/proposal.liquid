@@ -5,13 +5,16 @@ layout: default
   Long-form proposal page that doubles as a slide deck.
   Every <section class="prop-slide"> becomes one slide in presentation mode
   (P key, the Present button, or a #present-N link); .prop-detail blocks are
-  shown only when reading. Behaviour lives in assets/js/proposal.js.
+  shown only when reading, .prop-present-only blocks only when presenting, and
+  sections marked .prop-report-only are not slides. Front matter
+  `slides_fit: true` scales tall slides down to fit the screen.
+  Behaviour lives in assets/js/proposal.js.
 {% endcomment %}
 <div class="prop">
   {{ content }}
 </div>
 
-<div class="prop-hud" id="propHud" data-minutes="{{ page.talk_minutes | default: 5 }}" hidden>
+<div class="prop-hud" id="propHud" data-minutes="{{ page.talk_minutes | default: 5 }}" data-fit="{{ page.slides_fit | default: false }}" hidden>
   <div class="prop-hud-progress"><span id="propProgress"></span></div>
   <div class="prop-hud-bar" role="toolbar" aria-label="Presentation controls">
     <button type="button" data-prop="prev" aria-label="Previous slide">&larr;</button>

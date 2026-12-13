@@ -157,6 +157,17 @@ table.lec-compare.pr-table--tools {
   }
 }
 
+// The slide version has short entries: give the middle column the room
+table.lec-compare.pr-table--tools.pr-table--tools-short {
+  td:first-child {
+    width: 27%;
+  }
+
+  td:last-child {
+    width: 26%;
+  }
+}
+
 .prop-grid.pr-sota {
   margin-top: 0.5rem;
 }
@@ -174,4 +185,69 @@ p.lec-text.pr-thanks {
 
 .prop-detail p.pr-note + .ed-eyebrow {
   margin-top: 2.25rem;
+}
+
+/* 10-minute deck (front matter slides_fit: true): each slide shows short points
+   and never scrolls; long text, captions and notes stay in the written report */
+
+// Points shown only on slides
+ul.prop-list.pr-points {
+  margin-bottom: 0.9rem;
+
+  li {
+    margin-bottom: 0.45rem;
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+}
+
+// Two compact figures side by side on one slide
+.pr-fig-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin-top: 1rem;
+
+  figure.pr-fig {
+    margin: 0;
+  }
+}
+
+html.prop-presenting.prop-fit {
+  .prop-slide.is-current {
+    overflow: hidden;
+  }
+
+  .ed-section-header {
+    margin-bottom: 1.1rem;
+  }
+
+  h2.ed-section-title {
+    font-size: 2.1rem;
+  }
+
+  figure.pr-fig {
+    margin-top: 0.9rem;
+    padding: 0.7rem 1rem;
+
+    figcaption {
+      display: none;
+    }
+
+    svg.lec-svg {
+      max-height: 43vh;
+    }
+  }
+
+  .pr-fig-pair figure.pr-fig svg.lec-svg {
+    max-height: 44vh;
+  }
+
+  .pr-fig-row {
+    margin-top: 0.9rem;
+  }
+
+  p.pr-note {
+    margin-top: 0.35rem;
+  }
 }

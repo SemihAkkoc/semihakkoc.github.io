@@ -1,0 +1,11 @@
+<div class="lec-table-wrap"><table class="lec-compare pr-table pr-table--slide pr-table--pred">
+<thead><tr><th>Predictor</th><th class="pr-num">Teacher&ndash;student<span class="pr-sub2">all 720 runs</span></th><th class="pr-num">GPT-2: which task<span class="pr-sub2">range over 4 methods</span></th><th class="pr-num">GPT-2: which method<span class="pr-sub2">within a task</span></th></tr></thead>
+<tbody>
+<tr><th>Task similarity<span class="pr-sub2">teacher&ndash;student: from the teachers; GPT-2: feature distance</span></th><td class="pr-num">0.45</td><td class="pr-num pr-best">0.62–0.84</td><td class="pr-num">&ndash;</td></tr>
+<tr><th>Gradient cosine at &theta;*</th><td class="pr-num">0.22</td><td class="pr-num">0.58–0.61</td><td class="pr-num">0.21</td></tr>
+<tr><th>Curvature forecast<span class="pr-sub2">GPT-2: along AdamW's direction</span></th><td class="pr-num">0.53</td><td class="pr-num">−0.43 to −0.21</td><td class="pr-num">0.37</td></tr>
+<tr><th>Linearized (NTK) forecast</th><td class="pr-num pr-best">0.61</td><td class="pr-num">&ndash;</td><td class="pr-num">&ndash;</td></tr>
+<tr><th>Number of trainable parameters</th><td class="pr-num">&ndash;</td><td class="pr-num">&ndash;</td><td class="pr-num pr-best">0.42</td></tr>
+<tr><td colspan="4" class="pr-sub">After fine-tuning has started</td></tr>
+<tr><th>Short probe run<span class="pr-sub2">teacher&ndash;student: 3% of the steps; GPT-2: 5%</span></th><td class="pr-num">0.93</td><td class="pr-num">0.12–0.30</td><td class="pr-num">0.56</td></tr>
+</tbody></table></div>

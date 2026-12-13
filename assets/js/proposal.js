@@ -1,9 +1,12 @@
 // Presentation mode for the course proposal page (_layouts/proposal.liquid).
 // Each section.prop-slide becomes a full-screen slide and .prop-detail blocks
-// are hidden. Start with P, the Present button, or a #present-N link.
+// are hidden; sections also marked .prop-report-only stay out of the deck.
+// With `slides_fit: true` in the page's front matter, a slide taller than the
+// screen is scaled down to fit instead of scrolling.
+// Start with P, the Present button, or a #present-N link.
 (function () {
   const root = document.documentElement;
-  const slides = Array.from(document.querySelectorAll("section.prop-slide"));
+  const slides = Array.from(document.querySelectorAll("section.prop-slide:not(.prop-report-only)"));
   const hud = document.getElementById("propHud");
   if (!slides.length || !hud) return;
 
@@ -11,6 +14,8 @@
   const timer = document.getElementById("propTimer");
   const progress = document.getElementById("propProgress");
   const talkSeconds = (Number(hud.dataset.minutes) || 5) * 60;
+  const fit = hud.dataset.fit === "true";
+  if (fit) root.classList.add("prop-fit");
   let current = 0;
   let startedAt = 0;
   let tick = null;
@@ -31,6 +36,23 @@
     updateTimer();
   }
 
+  // Scale the current slide down (never up) so it fits the screen without scrolling.
+  // A transform scales figures and text alike; the scaled slide sits at the top.
+  function fitSlide() {
+    if (!fit || !isPresenting()) return;
+    const slide = slides[current];
+    const inner = slide.querySelector(".prop-inner");
+    if (!inner) return;
+    inner.style.transform = "";
+    const style = getComputedStyle(slide);
+    const room = slide.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+    const need = inner.offsetHeight;
+    if (need > room) {
+      inner.style.transformOrigin = "50% 0";
+      inner.style.transform = "scale(" + Math.max(0.5, Math.floor((room / need) * 1000) / 1000) + ")";
+    }
+  }
+
   function show(index) {
     current = Math.max(0, Math.min(slides.length - 1, index));
     slides.forEach((slide, i) => slide.classList.toggle("is-current", i === current));
@@ -38,6 +60,7 @@
     counter.textContent = current + 1 + " / " + slides.length;
     progress.style.width = ((current + 1) / slides.length) * 100 + "%";
     history.replaceState(null, "", "#present-" + (current + 1));
+    fitSlide();
   }
 
   function start(index) {
@@ -55,7 +78,11 @@
     root.classList.remove("prop-presenting");
     hud.hidden = true;
     clearInterval(tick);
-    slides.forEach((slide) => slide.classList.remove("is-current"));
+    slides.forEach((slide) => {
+      slide.classList.remove("is-current");
+      const inner = slide.querySelector(".prop-inner");
+      if (inner) inner.style.transform = "";
+    });
     history.replaceState(null, "", location.pathname + location.search);
     if (document.fullscreenElement) document.exitFullscreen();
     slides[current].scrollIntoView();
@@ -145,5 +172,17 @@
   );
 
   window.addEventListener("hashchange", startFromHash);
+  if (fit) {
+    // Fonts and typeset math change a slide's height after it appears. The scale is a
+    // transform, which leaves layout size alone, so refitting cannot retrigger itself.
+    window.addEventListener("resize", fitSlide);
+    if ("ResizeObserver" in window) {
+      const observer = new ResizeObserver(fitSlide);
+      slides.forEach((slide) => {
+        const inner = slide.querySelector(".prop-inner");
+        if (inner) observer.observe(inner);
+      });
+    }
+  }
   startFromHash();
 })();
