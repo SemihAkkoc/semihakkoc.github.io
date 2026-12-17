@@ -219,11 +219,11 @@ slides_fit: true # slides never scroll: a slide taller than the screen is scaled
 <!-- 03 · What was done -->
 <section class="prop-slide prop-slide--alt" id="built">
   <div class="prop-inner">
-    {% include section_header.liquid n=3 label='What was done' title='What is borrowed, and what was implemented for this project' %}
+    {% include section_header.liquid n=3 label='What was done' title='What is used, and what was implemented for this project' %}
     <div class="prop-present-only">
       <div class="prop-grid prop-grid--2">
         <div class="ed-card prop-card">
-          <span class="prop-label">Borrowed</span>
+          <span class="prop-label">Used</span>
           <ul class="prop-list pr-points">
             <li>PyTorch and <code>torch.func</code>; Hugging Face Transformers, PEFT, Datasets.</li>
             <li>GPT-2 small; AG News, DBpedia-14, SST-2, MNLI.</li>
@@ -253,7 +253,7 @@ slides_fit: true # slides never scroll: a slide taller than the screen is scaled
     </div>
     <div class="prop-grid prop-grid--2 prop-detail">
       <div class="ed-card prop-card">
-        <span class="prop-label">Borrowed</span>
+        <span class="prop-label">Used</span>
         <ul class="prop-list prop-list--compact">
           <li><strong>Libraries:</strong> PyTorch and <code>torch.func</code>; Hugging Face Transformers, PEFT (LoRA) and Datasets; SciPy.</li>
           <li><strong>Model and data:</strong> GPT-2 small weights; AG News, DBpedia-14, SST-2, MNLI.</li>
@@ -456,7 +456,7 @@ slides_fit: true # slides never scroll: a slide taller than the screen is scaled
       <ul class="prop-list pr-points">
         <li><strong>Left:</strong> with the head copied, forgetting falls steadily with similarity. With a fresh head it peaks at
           intermediate similarity, as Lee et al. reported.</li>
-        <li><strong>Right</strong>, Prof. Lin's question: a larger task-1 step ends in a flatter \(\theta^\star\) (\(\lambda_{\max}\)
+        <li><strong>Right</strong>, a larger task-1 step ends in a flatter \(\theta^\star\) (\(\lambda_{\max}\)
           1.45 &rarr; 1.32) and cuts the curvature part of later forgetting 1.5&ndash;4&times;.</li>
       </ul>
       <div class="pr-fig-pair">
