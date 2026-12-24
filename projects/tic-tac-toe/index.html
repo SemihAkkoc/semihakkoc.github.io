@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f3ff">
+  <title>Tic Tac Toe · Play against Byte · Semih M. Akkoc</title>
+  <meta name="description" content="Play tic-tac-toe against Byte, a reinforcement learning agent that learns from both players after every game.">
+  <link rel="icon" href="byte.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="game.js"></script>
+</head>
+<body>
+  <svg class="sprites" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="X" viewBox="0 0 100 100">
+        <path id="cross" d="M21 19 79 77M21 77 79 19" fill="none" stroke-linecap="round"/>
+        <g fill="none" stroke-linecap="round">
+          <use href="#cross" stroke="#292544" stroke-width="32" y="4"/>
+          <use href="#cross" stroke="#292544" stroke-width="32"/>
+          <use href="#cross" stroke="#d94d62" stroke-width="23" y="4"/>
+          <use href="#cross" stroke="#ff8079" stroke-width="23"/>
+        </g>
+      </symbol>
+      <symbol id="O" viewBox="0 0 100 100">
+        <g fill="none">
+          <circle cx="50" cy="52" r="32" stroke="#292544" stroke-width="31"/>
+          <circle cx="50" cy="48" r="32" stroke="#292544" stroke-width="31"/>
+          <circle cx="50" cy="52" r="32" stroke="#2aa394" stroke-width="22"/>
+          <circle cx="50" cy="48" r="32" stroke="#5fe1c8" stroke-width="22"/>
+        </g>
+      </symbol>
+      <symbol id="star" viewBox="0 0 24 24">
+        <path d="M10 0h4v6h4v4h6v4h-6v4h-4v6h-4v-6H6v-4H0v-4h6V6h4z" fill="currentColor"/>
+      </symbol>
+      <symbol id="question" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2.3" fill="none"/>
+        <path d="M9 9a3 3 0 1 1 5 2.25c-1 .85-2 1.2-2 2.5M12 17h.01" stroke="currentColor" stroke-linecap="round" stroke-width="2.5" fill="none"/>
+      </symbol>
+    </defs>
+  </svg>
+  <main>
+    <a class="back" href="../../#projects"><span aria-hidden="true">←</span> Back to projects</a>
+    <noscript>Enable JavaScript to play against Byte in your browser.</noscript>
+    <header>
+      <h1>
+        <svg class="joystick" viewBox="0 0 32 32" aria-hidden="true" shape-rendering="crispEdges">
+          <path fill="#292544" d="M9 0h7v1h2v2h2v7h-2v2h-1v1h-1v4h2v2h2v-3h7v2h2v3h2v3h1v6h-2v2H2v-2H0v-6h1v-3h2v-3h5v-1h2v-4H9v-1H7v-2H5V3h2V1h2z"/>
+          <path fill="#dd5268" d="M9 3h2V2h5v2h2v5h-2v2H9V9H7V4h2z"/>
+          <path fill="#ff827a" d="M9 3h1V2h5v1h1v4h-2v2H8V8H7V4h2z"/>
+          <path fill="#ffedda" d="M10 3h3v1h-2v2H9V4h1z"/>
+          <path fill="#beb0f9" d="M12 13h2v5h-2z"/>
+          <path fill="#c3afff" d="M5 20h3v1h2v1h6v-1h2v-1h2v1h7v1h1v1h1v1H3v-1h1v-2h1z"/>
+          <path fill="#ffe27b" d="M22 18h4v2h-4z"/>
+          <path fill="#8e7ae2" d="M2 26h28v3h-2v1H4v-1H2z"/>
+          <path fill="#d9ceff" d="M3 26h3v3H3z"/>
+        </svg>
+        Tic Tac Toe
+      </h1>
+      <button class="help raised" id="help" aria-label="How it learns">
+        <svg aria-hidden="true"><use href="#question"/></svg><span>How it learns</span>
+      </button>
+    </header>
+
+    <div class="layout">
+      <section class="console" aria-label="Game">
+        <div class="marquee">
+          <div class="lights" aria-hidden="true"><i></i><i></i></div>
+          <div class="display" role="status">
+            <svg id="turn-mark" hidden aria-hidden="true"><use href="#X"/></svg>
+            <span id="status">Loading…</span>
+          </div>
+          <div class="speaker" aria-hidden="true"><i></i><i></i><i></i></div>
+        </div>
+        <div id="board" role="group" aria-label="Tic-tac-toe board"></div>
+      </section>
+
+      <aside>
+        <section class="controls card" aria-label="Score and game options">
+          <div class="scores" aria-label="Score against Byte">
+            <div>
+              <span><svg aria-hidden="true"><use href="#X"/></svg>You</span>
+              <strong id="score-X">0</strong>
+            </div>
+            <div><span>Draws</span><strong id="score-draw">0</strong></div>
+            <div>
+              <span><svg aria-hidden="true"><use href="#O"/></svg>Byte</span>
+              <strong id="score-O">0</strong>
+            </div>
+          </div>
+          <div class="settings">
+            <fieldset>
+              <legend>Who goes first?</legend>
+              <div class="options">
+                <button data-first="X" aria-pressed="true" disabled>
+                  <svg aria-hidden="true"><use href="#X"/></svg>You
+                </button>
+                <button data-first="O" aria-pressed="false" disabled>
+                  <svg aria-hidden="true"><use href="#O"/></svg>Byte
+                </button>
+              </div>
+            </fieldset>
+            <button id="new" class="raised" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3.5 10A8.5 8.5 0 1 1 5 17M3.5 4v6h6"/>
+              </svg>
+              <span>New game</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="training card" aria-label="AI training">
+          <div class="bot">
+            <div class="mascot" aria-hidden="true">
+              <svg><use href="#star"/></svg>
+              <img src="byte.svg" width="60" height="57" alt="">
+              <svg><use href="#star"/></svg>
+            </div>
+            <div>
+              <h2>AI training</h2>
+              <p id="training-message" aria-live="polite">Byte learns after every game.</p>
+            </div>
+          </div>
+          <dl>
+            <div><dt>Games trained</dt><dd id="games">0</dd></div>
+            <div><dt>Positions seen</dt><dd id="positions">0</dd></div>
+          </dl>
+          <button class="raised" id="practice" disabled>
+            <svg viewBox="0 0 24 24" fill="#b4a0ff" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 5v14l10-7V5l10 7-10 7v-7z"/>
+            </svg>
+            <span>Self-play 1,000 games</span>
+          </button>
+        </section>
+      </aside>
+    </div>
+    <div id="notice" role="alert" hidden></div>
+  </main>
+
+  <dialog id="guide" aria-labelledby="guide-heading">
+    <form method="dialog">
+      <button class="close" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+      </button>
+      <img src="byte.svg" alt="" width="54" height="51">
+      <h2 id="guide-heading">How Byte learns</h2>
+      <p>You always play <b>X</b>. Byte plays <b>O</b>. Pick who starts and get three in a row to win.</p>
+      <h3>Every finished game counts</h3>
+      <p>Byte starts with an empty table. After each game, it adjusts the value of every position you both reached. This is called Monte Carlo control. Winning moves earn a positive score, losing moves a negative one, and draws pull scores toward zero.</p>
+      <h3>Patterns carry over</h3>
+      <p>Byte recognizes rotated and mirrored boards. It usually chooses the highest-scoring move, but 8% of the time it tries a random one to explore.</p>
+      <h3>Optional self-play</h3>
+      <p>Let Byte play 1,000 games against itself for extra practice. This updates its memory without changing your score or interrupting your game.</p>
+      <p class="save-note">Scores and learning stay in this browser. Unfinished games don’t count.</p>
+      <button class="raised primary">Got it</button>
+    </form>
+  </dialog>
+  <dialog id="restart" aria-labelledby="restart-heading">
+    <h2 id="restart-heading">Start a new game?</h2>
+    <p>This round will end without changing the score or training Byte.</p>
+    <form method="dialog">
+      <button class="raised" value="cancel" autofocus>Keep playing</button>
+      <button class="raised primary" value="yes">New game</button>
+    </form>
+  </dialog>
+</body>
+</html>

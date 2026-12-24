@@ -64,6 +64,15 @@ projects:
       autodiff, LoRA's protection is traced to its head start rather than its low rank, and predictors are tested from
       a teacher&ndash;student model up to GPT-2. Report, slides and code.
     tech: [PyTorch, torch.func, LoRA, GPT-2, Hessian-vector products]
+  - name: Tic-Tac-Toe with Reinforcement Learning
+    url: /projects/tic-tac-toe/
+    tag: Play in browser
+    featured: true
+    text: >
+      Play against Byte, an opponent that learns from both players after each game. This browser version
+      uses the same Monte Carlo updates as the original Python game. Try your favorite opening, let Byte
+      play 1,000 games against itself, then see if your strategy still works.
+    tech: [Python, JavaScript, Monte Carlo Control, Self-Play]
   - name: Li-Fi Protocol on an FPGA
     url: https://github.com/SemihAkkoc/LiFi
     text: >
